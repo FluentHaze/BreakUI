@@ -58,3 +58,118 @@ test("主页、键盘切换、测量、安装导航和下载", async (t) => {
     await page.close();
   }
 });
+
+test("视口测量、动效、资源许可和 /BreakUI/ 发布路径", async (t) => {
+  const server = await preview({
+    base: "/BreakUI/",
+    preview: { host: "127.0.0.1", port: 4880, open: false },
+  });
+  t.after(() => server.httpServer.close());
+  const browser = await chromium.launch({ channel: "chromium" });
+  t.after(() => browser.close());
+  const url = server.resolvedUrls.local[0];
+  assert.match(url, /\/BreakUI\/$/);
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    const page = await browser.newPage({
+      viewport: { width, height: 850 },
+      reducedMotion: "reduce",
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(url);
+    const issue = page.locator('[role="tabpanel"]:visible .measurement');
+    const box = page.locator('[role="tabpanel"]:visible .receipt');
+    const stage = page.locator('[role="tabpanel"]:visible .receipt-stage');
+    await issue.waitFor();
+    const checkBounds = async () => {
+      const rect = await box.boundingBox();
+      const parent = await stage.boundingBox();
+      assert.ok(
+        rect.x >= parent.x &&
+          rect.x + rect.width <= parent.x + parent.width + 0.5,
+        "receipt stays inside demo",
+      );
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      assert.equal(await page.locator(".reveal-pending").count(), 0);
+    };
+    await checkBounds();
+    if (width === 1440) {
+      const old = Number((await issue.innerText()).match(/超出 (\d+) px/)[1]);
+      const slider = page.getByRole("slider", { name: "容器宽度上限" });
+      await slider.focus();
+      await slider.press("Home");
+      await page.waitForFunction((previous) => {
+        const value = document
+          .querySelector('[role="tabpanel"]:not([hidden]) .measurement')
+          ?.textContent?.match(/超出 (\d+) px/)?.[1];
+        return Number(value) > previous;
+      }, old);
+      assert.equal(await slider.inputValue(), "260");
+      const newValue = Number(
+        (await issue.innerText()).match(/超出 (\d+) px/)[1],
+      );
+      assert.ok(newValue > old, "narrowing preview increases overflow");
+      await page.getByRole("button", { name: "重置演示" }).click();
+      assert.equal(await slider.inputValue(), "380");
+      assert.match(await issue.innerText(), /标题被裁切/);
+    }
+    await page.getByRole("tab", { name: "大额数字" }).click();
+    await page.getByText("金额被裁切").waitFor();
+    await checkBounds();
+    const response = await page.request.get(
+      new URL("react-bits-license.txt", url).href,
+    );
+    assert.ok(response.ok());
+    assert.match(await response.text(), /Copyright \(c\) 2026 David Haz/);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+
+  const motion = await browser.newPage({
+    viewport: { width: 1440, height: 850 },
+    reducedMotion: "no-preference",
+  });
+  const errors = [];
+  motion.on("pageerror", (e) => errors.push(e.message));
+  await motion.goto(url);
+  await motion.getByRole("link", { name: "下载 BreakUI" }).hover();
+  await motion.waitForFunction(() =>
+    document.querySelector(".hero-actions [data-magnet-active]"),
+  );
+  const card = motion.locator(".feature-card").first();
+  await card.scrollIntoViewIfNeeded();
+  await motion.waitForFunction(
+    () =>
+      !document
+        .querySelector(".features article")
+        ?.classList.contains("reveal-pending"),
+  );
+  await card.hover();
+  await motion.waitForFunction(
+    () =>
+      Number(
+        getComputedStyle(
+          document.querySelector(".feature-card .spotlight-card__light"),
+        ).opacity,
+      ) > 0.005,
+  );
+  assert.ok(
+    await motion.evaluate(
+      () =>
+        Number(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--scroll-progress",
+          ),
+        ) > 0,
+    ),
+  );
+  await motion.emulateMedia({ reducedMotion: "reduce" });
+  await motion.waitForFunction(
+    () => !document.querySelector(".reveal-pending"),
+  );
+  assert.deepEqual(errors, []);
+});

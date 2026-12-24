@@ -49,4 +49,4 @@ pnpm run zip
 
 ## 官网开发
 
-官网在独立的 `website` 目录中，基于 React、shadcn/ui、Tailwind CSS 和 Vite。使用 `pnpm --dir website install --frozen-lockfile` 安装依赖，`pnpm --dir website dev` 启动开发服务。运行 `pnpm --dir website build`、`pnpm --dir website test` 验证后，将 `website/dist` 的内容发布至 GitHub Pages 的 `gh-pages` 分支根目录。更新插件时同步替换 `website/public/downloads` 中的 ZIP、页面版本和下载链接。
+官网在独立的 `website` 目录中，基于 React、shadcn/ui、Tailwind CSS 和 Vite。使用 `pnpm --dir website install --frozen-lockfile` 安装依赖，`pnpm --dir website dev` 启动开发服务。运行 `pnpm --dir website build`、`pnpm --dir website test` 验证。GitHub Pages 使用 `.github/workflows/pages.yml` 在 main 提交后独立构建、运行浏览器测试，通过后再发布 `website/dist`。更新插件时同步替换 `website/public/downloads` 中的 ZIP、页面版本和下载链接。
