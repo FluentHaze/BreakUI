@@ -1,5 +1,7 @@
 # BreakUI
 
+[产品官网](https://fluenthaze.github.io/BreakUI/) · [下载 v0.2.0](https://fluenthaze.github.io/BreakUI/downloads/breakui-0.2.0-chrome.zip)
+
 在 Chrome 或 Edge 的侧栏中测试当前网页。组合内容、国际化和显示条件，对比测试前后的布局、交互和图片问题，导出 Markdown 报告。使用 WXT、React、TypeScript、Tailwind CSS、shadcn/ui（Radix）、Lucide 和 Zustand。
 
 ## 本地安装
@@ -44,3 +46,7 @@ pnpm run zip
 ```
 
 浏览器测试在临时扩展副本中仅授权本地样例页，以独立标签打开侧栏文档并将当前页查询指向样例。它不覆盖浏览器工具栏的真实点击授权和原生侧栏容器。生产包不包含这些测试权限。
+
+## 官网开发
+
+官网在独立的 `website` 目录中，基于 React、shadcn/ui、Tailwind CSS 和 Vite。使用 `pnpm --dir website install --frozen-lockfile` 安装依赖，`pnpm --dir website dev` 启动开发服务。运行 `pnpm --dir website build`、`pnpm --dir website test` 验证后，将 `website/dist` 的内容发布至 GitHub Pages 的 `gh-pages` 分支根目录。更新插件时同步替换 `website/public/downloads` 中的 ZIP、页面版本和下载链接。
