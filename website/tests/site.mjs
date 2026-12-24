@@ -97,7 +97,7 @@ test("视口测量、动效、资源许可和 /BreakUI/ 发布路径", async (t)
       assert.equal(await page.locator(".reveal-pending").count(), 0);
     };
     await checkBounds();
-    if (width === 1440) {
+    {
       const old = Number((await issue.innerText()).match(/超出 (\d+) px/)[1]);
       const slider = page.getByRole("slider", { name: "容器宽度上限" });
       await slider.focus();
@@ -108,11 +108,13 @@ test("视口测量、动效、资源许可和 /BreakUI/ 发布路径", async (t)
           ?.textContent?.match(/超出 (\d+) px/)?.[1];
         return Number(value) > previous;
       }, old);
-      assert.equal(await slider.inputValue(), "260");
+      assert.equal(await slider.inputValue(), "180");
       const newValue = Number(
         (await issue.innerText()).match(/超出 (\d+) px/)[1],
       );
       assert.ok(newValue > old, "narrowing preview increases overflow");
+      assert.equal(Math.round((await box.boundingBox()).width), 180);
+      await checkBounds();
       await page.getByRole("button", { name: "重置演示" }).click();
       assert.equal(await slider.inputValue(), "380");
       assert.match(await issue.innerText(), /标题被裁切/);

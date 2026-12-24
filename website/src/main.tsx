@@ -258,13 +258,13 @@ function Demo() {
             <input
               id="preview-width"
               type="range"
-              min={260}
+              min={180}
               max={420}
               step={10}
               value={width}
               style={
                 {
-                  "--range-progress": `${(width - 260) / 1.6}%`,
+                  "--range-progress": `${(width - 180) / 2.4}%`,
                 } as React.CSSProperties
               }
               onChange={(e) => setWidth(Number(e.target.value))}
